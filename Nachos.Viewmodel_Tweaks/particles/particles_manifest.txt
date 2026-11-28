@@ -254,6 +254,5 @@ particles_manifest
 
 ////////////////////////////////////////////////////////////////////////////////////////////
 
-	"file"		"particles/weapon_fx.pcf"
-	"file"		"particles/wpn_magejects_fx.pcf"
+	"file"		"particles/viewmodel_tweaks_fx.pcf"
 }
