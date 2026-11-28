@@ -1,0 +1,48 @@
+"Basic"
+{
+	"$surfaceprop" "default"
+
+	"$basetexture" "models\weapons\attachments\ammo_counter_meter_col"
+	"$selfillummask" "models\weapons\attachments\ammo_counter_meter_ilm"
+	"$translucent" "1"
+	//"$selfillum" "1"
+	//"$decal" 1 
+	//"$decalscale" 0.25
+	
+	"$ammo" "0"
+	"$maxClipAmmo" "0"
+	
+	"Proxies"
+	{
+		"EntityScript"
+		{
+			"scriptFuncName" "VMTCallback_VMTweaks_ClipAmmo"
+			"resultVar"    "$ammo"
+		}
+
+		"EntityScript"
+		{
+			"scriptFuncName" "VMTCallback_VMTweaks_MaxClipAmmo"
+			"resultVar"    "$maxClipAmmo"
+		}
+		
+		"ProgressBar"
+		{
+			"value"			"$ammo"
+			"max"			"$maxClipAmmo"
+			"resultVar"		"$basetexturetransform"
+		}
+
+		"EntityScript"
+		{
+			"scriptFuncName" "VMTCallback_VMTweaks_ClipAmmoColor"
+			"resultVar"    "$color"
+		}
+
+		"EntityScript"
+		{
+			"scriptFuncName" "VMTCallback_VMTweaks_AmmoCounterAlpha"
+			"resultVar"    "$alpha"
+		}
+	}
+}

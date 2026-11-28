@@ -1,17 +1,26 @@
 function main()
 {
-    AddCallback_OnClientScriptInit( VMTeaks_ClientScriptInit )
-    AddCallback_OnWeaponClientEvent( VMTeaks_ClientEvent )
+    AddCallback_OnClientScriptInit( VMTweaks_ClientScriptInit )
+    AddCallback_OnWeaponClientEvent( VMTweaks_ClientEvent )
 }
 
-function VMTeaks_ClientScriptInit( player )
+function VMTweaks_ClientScriptInit( player )
 {
     PrecacheParticleSystem( "weapon_muzzle_smoke" )
 
-	foreach( className in VMTeaks_GetAllWeaponClassnames( false ) )
+	PrecacheParticleSystem( "wpn_shelleject_smoke_sm" )
+	PrecacheParticleSystem( "wpn_shelleject_smoke_sm_FP" )
+	PrecacheParticleSystem( "wpn_shelleject_smoke_med" )
+	PrecacheParticleSystem( "wpn_shelleject_smoke_med_FP" )
+	PrecacheParticleSystem( "wpn_shelleject_smoke_lrg" )
+	PrecacheParticleSystem( "wpn_shelleject_smoke_lrg_FP" )
+	PrecacheParticleSystem( "wpn_shelleject_smoke_kraber" )
+	PrecacheParticleSystem( "wpn_shelleject_smoke_kraber_FP" )
+
+	foreach( className in VMTweaks_GetAllWeaponClassnames( false ) )
 	{
 		// Remove mp_weapon_ from the classname
-		local weaponName = VMTeaks_GetWeaponName( className )
+		local weaponName = VMTweaks_GetWeaponName( className )
 
 		PrecacheParticleSystem( "wpn_mageject_" + weaponName )
 		PrecacheParticleSystem( "wpn_mageject_" + weaponName + "_FP" )
@@ -23,9 +32,16 @@ function VMTeaks_ClientScriptInit( player )
 		PrecacheParticleSystem( "wpn_mageject_" + weaponName + "_02_fallback" )
 		PrecacheParticleSystem( "wpn_mageject_" + weaponName + "_02_resting" )
 	}
+
+	RegisterSignal( "SetPoseParameter_OverTime" )
+
+	thread VMTweaks_ListenForEmpEffect( player )
+	thread VMTweaks_WeaponChanged( player )
+
+	player.ClientCommand( "exec viewmodel_tweaks.cfg" )
 }
 
-function VMTeaks_GetAllWeaponClassnames( grenades )
+function VMTweaks_GetAllWeaponClassnames( grenades )
 {
 	local weapons = []
 	local numWeapons = PersistenceGetEnumCount( "loadoutItems" )
@@ -105,7 +121,7 @@ function RemapWeaponClassname( className )
 	return className
 }
 
-function VMTeaks_GetWeaponName( className )
+function VMTweaks_GetWeaponName( className )
 {
 	local titanWeapon = StringContains( className, "mp_titan" )
 
@@ -122,22 +138,139 @@ function VMTeaks_GetWeaponName( className )
 	return weaponName
 }
 
+VMTweaks_EmpDuration <- 0
+function VMTweaks_ListenForEmpEffect( player )
+{
+	while ( true )
+	{
+		local results = player.WaitSignal( "EMPScreenFX" )
+		VMTweaks_EmpDuration = Time() + results.duration + results.fadeTime + RandomFloat( 0.5, 1.26 )
+	}
+}
+
+function VMTweaks_WeaponChanged( player )
+{
+	local weapon
+	local lastWeapon
+
+	while( true )
+	{
+		WaitSignal( player, "UpdateWeapons", "ResetWeapons" )
+
+		weapon = player.GetActiveWeapon()
+		if ( !weapon )
+			weapon = player.GetActiveWeapon()
+
+		if ( IsValid( weapon ) && weapon != lastWeapon )
+		{
+			CheckWeaponIsEmpty( weapon, player )
+			//printt( weapon.GetClassname() )
+		}
+
+		lastWeapon = weapon
+	}
+}
+
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-function VMTeaks_ClientEvent( weapon, eventName )
+function VMTweaks_ClientEvent( weapon, eventName )
 {
-	if ( eventName == "ammo_update_reload" )
-		UpdateViewmodelAmmoForReload( weapon )
+	switch( eventName )
+	{
+		case "ammo_update_reload":
+			UpdateViewmodelAmmoForReload( weapon )
+			break
+		
+		case "mag_eject":
+			thread PlayMagazineEject( weapon, false )
+			break
 
-	if ( eventName == "mag_eject" && GetConVarBool( "autocvar_vmteaks_drop_magazine" ) )
-		thread PlayMagazineEject( weapon, false )
+		case "mag_eject2":
+			thread PlayMagazineEject( weapon, true )
+			break
+		
+		case "muzzle_flash":
+			MuzzleFlashEvent( weapon )
+			break
+		
+		case "magazine_out":
+			ToggleMagazineState( weapon, true )
+			break
 
-	if ( eventName == "mag_eject2" && GetConVarBool( "autocvar_vmteaks_drop_magazine" ) )
-		thread PlayMagazineEject( weapon, true )
+		case "fill_ammo":
+			FillAmmoEvent( weapon )
+			break
 
-	if ( eventName = "muzzle_flash" && GetConVarBool( "autocvar_vmteaks_smoketrail" ) )
-		PlayMuzzleSmoke( weapon )
+		case "shell_eject":
+			ShellEjectEvent( weapon )
+			break
+		
+		case "reload_start":
+			ReloadStartEvent( weapon )
+			break
+		
+		case "light_servo":
+			PlayServoSounds( weapon, false )
+			break
+
+		case "heavy_servo":
+			PlayServoSounds( weapon, true )
+			break
+	}
 }
+
+function MuzzleFlashEvent( weapon )
+{
+	local owner = weapon.GetWeaponOwner()
+	if ( !IsValid( owner ) )
+		return
+
+	if ( !IsLocalViewPlayer( owner ) )
+		return
+
+	if ( GetConVarBool( "autocvar_vmtweaks_smoketrail" ) )
+	{
+		PlayMuzzleSmoke( weapon, owner )
+	}
+
+	ToggleMagazineState( weapon, false )
+	CheckWeaponIsEmpty( weapon, owner )
+}
+
+function FillAmmoEvent( weapon )
+{
+	local owner = weapon.GetWeaponOwner()
+	if ( !IsValid( owner ) )
+		return
+
+	if ( !IsLocalViewPlayer( owner ) )
+		return
+
+	ToggleMagazineState( weapon, false )
+	ToggleViewmodelEmptyState( false )
+}
+
+function ShellEjectEvent( weapon )
+{
+	if ( GetConVarBool( "autocvar_vmtweaks_shelleject_smoke" ) )
+		PlayShellEjectFX( weapon )
+}
+
+function ReloadStartEvent( weapon )
+{
+	local owner = weapon.GetWeaponOwner()
+	if ( !IsValid( owner ) )
+		return
+
+	if ( !IsLocalViewPlayer( owner ) )
+		return
+
+	local clipAmmo = weapon.GetWeaponPrimaryClipCount()
+	ToggleViewmodelEmptyState( false, clipAmmo == 0 ? false : true )
+	//ToggleViewmodelEmptyState( false, false )
+}
+
+/////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 function UpdateViewmodelAmmoForReload( weapon )
 {
@@ -145,7 +278,7 @@ function UpdateViewmodelAmmoForReload( weapon )
 		return
 
 	local owner = weapon.GetWeaponOwner()
-	if ( !IsLocalViewPlayer( owner ) )
+	if ( !IsValid( owner ) || !IsLocalViewPlayer( owner ) )
 		return
 
 	local rounds = weapon.GetWeaponPrimaryClipCount()
@@ -164,24 +297,8 @@ function UpdateViewmodelAmmoForReload( weapon )
 	weapon.SetViewmodelAmmoModelIndex( ammoStockpile )
 }
 
-if ( !( "IsBodyGroupSet" in getroottable() ) )
+function PlayMuzzleSmoke( weapon, owner )
 {
-	function IsBodyGroupSet( ent, bodygroup )
-	{
-		local index = ent.FindBodyGroup( bodygroup )
-		if ( index == -1 )
-			return false
-
-		return ent.GetBodyGroupState( index ) == 1
-	}
-}
-
-function PlayMuzzleSmoke( weapon )
-{
-	local owner = weapon.GetWeaponOwner()
-	if ( !IsValid( owner ) || owner != GetLocalViewPlayer() )
-		return
-
 	local viewmodel = owner.GetViewModelEntity()
 	if ( !IsValid( viewmodel ) )
 		return
@@ -213,7 +330,6 @@ function PlayMuzzleSmoke( weapon )
 	local currentShotTime = Time()
 	local timeSinceLastShot = currentShotTime - weapon.GetPreviousAttackTime()
 
-	// Drain off any heat from prior shots
 	weapon.s.gunHeat -= timeSinceLastShot * ( 1.0 / cooldownTime )
 	if ( weapon.s.gunHeat <= 0.0 )
 	{
@@ -222,17 +338,13 @@ function PlayMuzzleSmoke( weapon )
 
 	local addHeat = 0.3
 
-	// Add the new heat to the gun
 	weapon.s.gunHeat += addHeat;
 	if ( weapon.s.gunHeat > 1.0 )
 	{
-		// Reset the heat so we have to build up to it again
 		weapon.s.gunHeat = 0.0;
-		//m_smokeAttachments |= ( 0x1 << iAttachmentIndex );
 		weapon.s.pendingSmokes++
 	}
 
-	// We don't want to hammer the smoke effect too much, so prevent smoke from spawning too soon after the last smoke
 	if ( weapon.s.pendingSmokes > 0 && currentShotTime - weapon.s.lastSmokeTime > minTimeBetweenSmokes )
 	{
 		for ( local i = 0; i < 16 && weapon.s.pendingSmokes > 0; i++ )
@@ -248,6 +360,9 @@ function PlayMuzzleSmoke( weapon )
 
 function PlayMagazineEject( weapon, secondMag )
 {
+	if ( !GetConVarBool( "autocvar_vmtweaks_drop_magazine" ) )
+		return
+
 	local owner = weapon.GetWeaponOwner()
 	if ( !IsValid( owner ) || owner != GetLocalViewPlayer() )
 		return
@@ -261,11 +376,11 @@ function PlayMagazineEject( weapon, secondMag )
 	local test = false
 	if ( test )
 	{
-		local allClassnames = VMTeaks_GetAllWeaponClassnames( false )
+		local allClassnames = VMTweaks_GetAllWeaponClassnames( false )
 		className = allClassnames[RandomInt( 0, allClassnames.len() ) ]
 	}
 
-	local weaponName = VMTeaks_GetWeaponName( className )
+	local weaponName = VMTweaks_GetWeaponName( className )
 	//printt( "className", className )
 
 	local effectIndex
@@ -291,6 +406,285 @@ function PlayMagazineEject( weapon, secondMag )
 
 	wait 0.25
 	EmitSoundAtPosition( soundOrigin, "weapon.impacthard" )
+}
+
+function PlayShellEjectFX( weapon )
+{
+	local className = weapon.GetClassname()
+	local shellEffect = GetWeaponInfoFileKeyField_Global( className, "fx_shell_eject_view" )
+	if ( shellEffect == "" && className != "mp_titanweapon_40mm" )
+		return
+
+	local particleName 
+	switch( shellEffect )
+	{
+		case "wpn_shelleject_pistol_FP":
+			particleName = "wpn_shelleject_smoke_sm"
+			break
+
+		case "wpn_shelleject_rifle_assault_FP":
+		case "wpn_shelleject_shotshell_FP":
+			particleName = "wpn_shelleject_smoke_med"
+			break
+
+		default:
+			switch( className )
+			{
+				case "mp_weapon_sniper":
+				case "mp_weapon_sr_valkyrie":
+					particleName = "wpn_shelleject_smoke_kraber"
+					break
+
+				default:
+					particleName = "wpn_shelleject_smoke_lrg" //"wpn_mflash_snp_hmn_smoke_side"
+					break
+			}
+			break
+	}
+
+	// Might be too expensive
+	if ( GetConVarBool( "autocvar_vmtweaks_shelleject_smoke_npc" ) )
+		weapon.PlayWeaponEffect( "", particleName, "shell" )
+
+	local owner = weapon.GetWeaponOwner()
+	if ( !IsValid( owner ) || owner != GetLocalViewPlayer() )
+		return
+
+	//printt( particleName )
+
+	local viewmodel = owner.GetViewModelEntity()
+	if ( !IsValid( viewmodel ) )
+		return
+
+	local effectIndex = GetParticleSystemIndex( particleName + "_FP" )
+	if ( effectIndex == -1 )
+		return
+
+	local attachmentIndex = viewmodel.LookupAttachment( "shell_eject_smoke" )
+	if ( attachmentIndex <= 0 )
+		attachmentIndex = viewmodel.LookupAttachment( "shell" )
+	if ( attachmentIndex <= 0 )
+		return
+
+	StartParticleEffectOnEntity( viewmodel, effectIndex, FX_PATTACH_POINT_FOLLOW, attachmentIndex )
+}
+
+function CheckWeaponIsEmpty( weapon, owner )
+{
+	local clipAmmo = weapon.GetWeaponPrimaryClipCount()
+	ToggleViewmodelEmptyState( clipAmmo == 0 ? true : false )
+}
+
+function PlayServoSounds( weapon, heavy )
+{
+	local owner = weapon.GetWeaponOwner()
+	if ( !IsValid( owner ) || owner != GetLocalViewPlayer() )
+		return
+
+	local sound = ""
+	if ( IsPlayerSpectre( owner ) )
+	{
+		sound = heavy ? "spectre.servo.heavy.short" : "spectre.servo.light.short"
+	}
+
+	if ( sound == "" )
+		return
+
+	EmitSoundOnEntity( owner, sound )
+}
+
+/////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+if ( !( "IsBodyGroupSet" in getroottable() ) )
+{
+	function IsBodyGroupSet( ent, bodygroup )
+	{
+		local index = ent.FindBodyGroup( bodygroup )
+		if ( index == -1 )
+			return false
+
+		return ent.GetBodyGroupState( index ) == 1
+	}
+}
+
+function ToggleMagazineState( weapon, magazineOut )
+{
+	if ( magazineOut )
+	{
+		weapon.s.vmtweaks_magazine_out <- true
+	}
+	else
+	{
+		if ( IsMagazineOut( weapon ) )
+			delete weapon.s.vmtweaks_magazine_out
+	}
+}
+
+function IsMagazineOut( weapon )
+{
+	return ( "vmtweaks_magazine_out" in weapon.s )
+}
+
+function ToggleViewmodelEmptyState( setEmpty, instant = true )
+{
+	local player = GetLocalViewPlayer()
+	if ( !IsValid( player ) )
+		return
+
+	local viewmodel = player.GetViewModelEntity()
+	if ( !IsValid( viewmodel ) )
+		return
+
+	if ( setEmpty )
+	{
+		if ( instant )
+			viewmodel.SetPoseParameter( "empty_blend", 1 )
+		else
+			thread SetPoseParameter_OverTime( player, viewmodel, 0.0, 1.0, 0.1 )
+	}
+	else
+	{
+		if ( instant )
+			viewmodel.SetPoseParameter( "empty_blend", 0 )
+		else
+			thread SetPoseParameter_OverTime( player, viewmodel, 1.0, 0.0, 0.1 )
+	}
+}
+
+function SetPoseParameter_OverTime( player, viewmodel, startValue, endValue, zoomTime, easeIn = 0, easeOut = 0 )
+{
+	player.Signal( "SetPoseParameter_OverTime" )
+	player.EndSignal( "SetPoseParameter_OverTime" )
+	player.EndSignal( "OnDestroy" )
+
+	local startTime = Time()
+
+	for ( ;; )
+	{
+		local dif = Interpolate( startTime, zoomTime, easeIn, easeOut )
+		local fov = GraphCapped( dif, 0.0, 1.0, startValue, endValue )
+		
+		viewmodel.SetPoseParameter( "empty_blend", fov )
+
+		if ( dif >= 1.0 )
+			break
+		wait 0
+	}
+}
+
+
+/////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+function VMTCallback_VMTweaks_ClipAmmo( entity )
+{
+	local player = GetLocalViewPlayer()
+ 	if ( !IsValid( player ) )
+ 		return 0
+
+	local weapon = player.GetActiveWeapon()
+ 	if ( !IsValid( weapon ) )
+ 		return 0
+	
+	if ( IsMagazineOut( weapon ) && GetConVarBool( "autocvar_vmtweaks_ammo_magazine_out" ) )
+		return 0
+
+	if ( VMTweaks_EmpDuration > Time() && GetConVarBool( "autocvar_vmtweaks_ammo_emp" ) )
+		return RandomInt( 0, 129 )
+
+	local currentAmmo = weapon.GetWeaponPrimaryClipCount()
+	return currentAmmo
+}
+
+function VMTCallback_VMTweaks_MaxClipAmmo( entity )
+{
+	local player = GetLocalViewPlayer()
+ 	if ( !IsValid( player ) )
+ 		return 0
+
+	local weapon = player.GetActiveWeapon()
+ 	if ( !IsValid( weapon ) )
+ 		return 0
+	
+	if ( VMTweaks_EmpDuration > Time() && GetConVarBool( "autocvar_vmtweaks_ammo_emp" ) )
+		return 128
+
+	local maxClipAmmo = player.GetWeaponAmmoMaxLoaded( weapon )
+	return maxClipAmmo
+}
+
+function VMTCallback_VMTweaks_ClipAmmoColor( entity )
+{
+	local player = GetLocalViewPlayer()
+ 	if ( !IsValid( player ) )
+		return Vector( 1, 1, 1 )
+
+	local weapon = player.GetActiveWeapon()
+ 	if ( !IsValid( weapon ) )
+		return Vector( 1, 1, 1 )
+
+	if ( VMTweaks_EmpDuration > Time() && GetConVarBool( "autocvar_vmtweaks_ammo_emp" ) )
+		return Vector( 1, 1, 1 )
+
+	local clipAmmo = weapon.GetWeaponPrimaryClipCount()
+	local maxClipAmmo = player.GetWeaponAmmoMaxLoaded( weapon )
+
+	local fracLow = GetConVarFloat( "autocvar_vmtweaks_clipammo_frac_low" ) //0.2
+	local fracMid = GetConVarFloat( "autocvar_vmtweaks_clipammo_frac_mid" ) //0.6
+
+	if ( clipAmmo <= maxClipAmmo * fracLow || ( IsMagazineOut( weapon ) && GetConVarBool( "autocvar_vmtweaks_ammo_magazine_out" ) ) )
+	{
+		return Vector( 255, 75, 66 ) * (1.0 / 255.0)
+	}
+	else if ( clipAmmo < maxClipAmmo * fracMid )
+	{
+		return Vector( 255, 128, 64 ) * (1.0 / 255.0)
+	}
+	else
+	{
+		return Vector( 133, 231, 255 ) * (1.0 / 255.0)
+	}
+}
+
+function VMTCallback_VMTweaks_BackgroundAmmoColor( entity )
+{
+	if ( GetConVarBool( "autocvar_vmtweaks_ammo_alt_screen_colors" ) )
+		return VMTCallback_VMTweaks_ClipAmmoColor( entity )
+
+	local player = GetLocalViewPlayer()
+ 	if ( !IsValid( player ) )
+		return Vector( 1, 1, 1 )
+
+	local weapon = player.GetActiveWeapon()
+ 	if ( !IsValid( weapon ) )
+		return Vector( 1, 1, 1 )
+	
+	if ( VMTweaks_EmpDuration > Time() && GetConVarBool( "autocvar_vmtweaks_ammo_emp" ) )
+		return Vector( 1, 1, 1 )
+
+	local clipAmmo = weapon.GetWeaponPrimaryClipCount()
+	local maxClipAmmo = player.GetWeaponAmmoMaxLoaded( weapon )
+
+	if ( clipAmmo <= maxClipAmmo * 0.1 || ( IsMagazineOut( weapon ) && GetConVarBool( "autocvar_vmtweaks_ammo_magazine_out" ) ) )
+	{
+		return Vector( 255, 175, 166 ) * (1.0 / 255.0)
+	}
+	else
+	{
+		return Vector( 255, 255, 255 ) * (1.0 / 255.0)
+	}
+}
+
+function VMTCallback_VMTweaks_AmmoCounterAlpha( entity )
+{
+	return !GetConVarBool( "autocvar_vmtweaks_ammo_hide" )
+}
+
+function VMTCallback_VMTweaks_AmmoCounterMagsAlpha( entity )
+{
+	if ( GetConVarBool( "autocvar_vmtweaks_ammo_hide" ) )
+		return 0.0
+
+	return GetLocalViewPlayer().GetAdsFraction()
 }
 
 main()

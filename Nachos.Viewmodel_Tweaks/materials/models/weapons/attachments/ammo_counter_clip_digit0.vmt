@@ -1,0 +1,105 @@
+"Basic"
+{
+	"$surfaceprop" "plastic"
+
+	"$basetexture" "models\weapons\attachments\ammo_counter_numbers_col"
+	"$selfillummask" "models\weapons\attachments\ammo_counter_numbers_ilm"
+	"$translucent" "1"
+	//"$selfillum" "1"
+	//"$decal" 1 
+	//"$decalscale" 0.25
+
+	"$ammo" "0"
+	"$atlasFrames" "[16 1]"
+	"$atlasFrameStart" "[0 0]"
+
+/////////////////////////////////////////////
+
+	"$digit_index" "0"
+
+	"$valueAmmoCutoff" "9999999"
+	"$valueone" "1"
+	"$valuezero" "0"
+
+	"$maxClipSize" "0"
+
+	"$frame_add" "0"
+
+	"Proxies"
+	{
+		//"ClipAmmo"
+		//{
+		//	"resultVar" "$ammo"
+		//}
+
+		"EntityScript"
+		{
+			"scriptFuncName" "VMTCallback_VMTweaks_ClipAmmo"
+			"resultVar"    "$ammo"
+		}
+
+		//"MaxClipAmmo"
+		//{
+		//	"resultVar" "$maxClipSize"
+		//}
+
+		"EntityScript"
+		{
+			"scriptFuncName" "VMTCallback_VMTweaks_MaxClipAmmo"
+			"resultVar"    "$maxClipSize"
+		}
+
+		//if (srcVar1 > srcVar2)
+		//{ resultVar = greaterVar }
+		//
+		//else
+		//{ resultVar = LessEqualVar }
+
+//		LessOrEqual
+//		{
+//			lessEqualVar	$valuezero
+//			greaterVar		$valueone
+//			srcVar1			$maxClipSize
+//			srcVar2			$valueAmmoCutoff
+//			resultVar		$frame_add
+//		}
+//		Add
+//		{
+//			"srcVar1"	  "$ammo"
+//			"srcVar2"	  "$frame_add"
+//			"resultVar"	  "$ammo"
+//		
+//		}
+
+		"NumericCounterAtlasFrame"
+		{
+			"value"						"$ammo"
+			"digitIndex"				"$digit_index"
+			"resultAtlasFrameIndexVar"	"$atlasFrameStart[0]"
+		}
+	
+		"TextureAtlas"
+		{
+			"frameSize"		"$atlasFrames"
+			"frameStart"	"$atlasFrameStart"
+			"resultVar"		"$basetexturetransform"
+		}
+
+//		"ClipAmmoColor"
+//		{
+//			"resultVar"			"$color"
+//		}
+
+		"EntityScript"
+		{
+			"scriptFuncName" "VMTCallback_VMTweaks_ClipAmmoColor"
+			"resultVar"    "$color"
+		}
+
+		"EntityScript"
+		{
+			"scriptFuncName" "VMTCallback_VMTweaks_AmmoCounterAlpha"
+			"resultVar"    "$alpha"
+		}
+	}
+}

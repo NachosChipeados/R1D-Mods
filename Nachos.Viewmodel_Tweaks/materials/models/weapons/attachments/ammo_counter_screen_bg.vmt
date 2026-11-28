@@ -1,0 +1,55 @@
+// v1.01
+//This file is auto-generated from reVaMpT. Edit at your own risk.
+"Basic" //UnlitTwoTexture
+{
+	"$surfaceprop" "plastic"
+
+	"$basetexture" "models\weapons\attachments\ammo_counter_screen_bg_col"
+	"$basetexture2" "models\humans\titan_pilots\close_quarter_imc_female_pilot_viewhands\pilot_imc_f_viewhands_cqp_urb_glass_b"
+
+	//Start of freehand input from reVaMpT//
+	//"$selfillum" "1"
+
+	$scrolling_rate "3"
+	$scrolling_angle "-90"
+
+	$clipColor "[1 1 1]"
+	$offColor "[0.5 0.5 0.5]"
+	$ammoCounter "1"
+	$valuezero "0"
+
+	"Proxies"
+	{
+		"EntityScript"
+		{
+			"scriptFuncName" "VMTCallback_VMTweaks_BackgroundAmmoColor"
+			"resultVar"    "$clipColor"
+		}
+
+		"EntityScript"
+		{
+			"scriptFuncName" "VMTCallback_VMTweaks_AmmoCounterAlpha"
+			"resultVar"    "$ammoCounter"
+		}
+
+		//	if ( srcVar1 > srcVar2 )
+		//		resultVar = greaterVar
+		//	else
+		//		resultVar = LessEqualVar
+		LessOrEqual
+		{
+			lessEqualVar	$offColor
+			greaterVar		$clipColor
+			srcVar1			$ammoCounter
+			srcVar2			$valuezero
+			resultVar		$color
+		}
+
+		"TextureScroll"
+		{
+			"texturescrollvar" "$basetexturetransform2"
+			"texturescrollrate" $scrolling_rate
+			"texturescrollangle" $scrolling_angle
+		}
+	}
+}
