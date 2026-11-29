@@ -21,6 +21,11 @@ function OnWeaponStartZoomOut()
 	HandleWeaponSoundZoomOut( self, "Weapon.r1SMG.ADS" )
 }
 
+function OnClientAnimEvent( name )
+{
+	GlobalClientEventHandler( name )
+}
+
 function OnWeaponActivate( activateParams )
 {
 	if ( !( "zoomTimeIn" in self.s ) )
