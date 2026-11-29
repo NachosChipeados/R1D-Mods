@@ -482,7 +482,7 @@ function PlayServoSounds( weapon, heavy )
 		return
 
 	local sound = ""
-	if ( IsPlayerSpectre( owner ) )
+	if ( owner.GetPlayerSettingsField( "footstep_type" ) == "robot" )
 	{
 		sound = heavy ? "spectre.servo.heavy.short" : "spectre.servo.light.short"
 	}
