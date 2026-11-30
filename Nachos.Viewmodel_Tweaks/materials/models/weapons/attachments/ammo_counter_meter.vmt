@@ -14,14 +14,16 @@
 	
 	"Proxies"
 	{
-		"RemainingAmmo"
+		"EntityScript"
 		{
-			"resultVar" "$remainingAmmo"
+			"scriptFuncName" "VMTCallback_VMTweaks_RemainingAmmo"
+			"resultVar"    "$remainingAmmo"
 		}
 		
-		"MaxCarryAmmo"
+		"EntityScript"
 		{
-			"resultVar" "$maxCarryAmmo"
+			"scriptFuncName" "VMTCallback_VMTweaks_MaxCarryAmmo"
+			"resultVar"    "$maxCarryAmmo"
 		}
 		
 		"ProgressBar"
@@ -31,9 +33,10 @@
 			"resultVar"		"$basetexturetransform"
 		}
 
-		"RemainingAmmoColor"
+		"EntityScript"
 		{
-			"resultVar"			"$color"
+			"scriptFuncName" "VMTCallback_VMTweaks_RemainingAmmoColor"
+			"resultVar"    "$color"
 		}
 
 		"EntityScript"

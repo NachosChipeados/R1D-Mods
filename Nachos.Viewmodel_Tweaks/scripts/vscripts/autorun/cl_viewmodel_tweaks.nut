@@ -1,12 +1,12 @@
 function main()
 {
-    AddCallback_OnClientScriptInit( VMTweaks_ClientScriptInit )
-    AddCallback_OnWeaponClientEvent( VMTweaks_ClientEvent )
+	AddCallback_OnClientScriptInit( VMTweaks_ClientScriptInit )
+	AddCallback_OnWeaponClientEvent( VMTweaks_ClientEvent )
 }
 
 function VMTweaks_ClientScriptInit( player )
 {
-    PrecacheParticleSystem( "weapon_muzzle_smoke" )
+	PrecacheParticleSystem( "weapon_muzzle_smoke" )
 
 	PrecacheParticleSystem( "wpn_shelleject_smoke_sm" )
 	PrecacheParticleSystem( "wpn_shelleject_smoke_sm_FP" )
@@ -37,6 +37,7 @@ function VMTweaks_ClientScriptInit( player )
 
 	thread VMTweaks_ListenForEmpEffect( player )
 	thread VMTweaks_WeaponChanged( player )
+	thread VMTWeaks_Crouch( player )
 
 	player.ClientCommand( "exec viewmodel_tweaks.cfg" )
 }
@@ -168,6 +169,32 @@ function VMTweaks_WeaponChanged( player )
 		}
 
 		lastWeapon = weapon
+	}
+}
+
+function VMTWeaks_Crouch( player )
+{
+	local viewmodel
+
+	local isCrouched
+	local wasCrouched
+
+	while( true )
+	{
+		if ( IsAlive( player ) )
+		{
+			viewmodel = player.GetViewModelEntity()
+
+			isCrouched = player.IsCrouched()
+			if ( isCrouched && !wasCrouched )
+				thread SetPoseParameter_OverTime( player, viewmodel, "crouch", 0.0, 1.0, 0.25, 0.1, 0.1 )
+			else if ( !isCrouched && wasCrouched )
+				thread SetPoseParameter_OverTime( player, viewmodel, "crouch", 1.0, 0.0, 0.25, 0.1, 0.1 )
+
+			wasCrouched = isCrouched
+		}
+
+		wait 0
 	}
 }
 
@@ -535,23 +562,48 @@ function ToggleViewmodelEmptyState( setEmpty, instant = true )
 	if ( !IsValid( viewmodel ) )
 		return
 
+	local poseParameterAmount = VMTweaks_GetPoseParameter( viewmodel, "empty_blend" )
+
 	if ( setEmpty )
 	{
 		if ( instant )
-			viewmodel.SetPoseParameter( "empty_blend", 1 )
+			VMTweaks_SetPoseParameter( viewmodel, "empty_blend", 1 )
 		else
-			thread SetPoseParameter_OverTime( player, viewmodel, 0.0, 1.0, 0.1 )
+			thread SetPoseParameter_OverTime( player, viewmodel, "empty_blend", poseParameterAmount, 1.0, 0.1 )
 	}
 	else
 	{
 		if ( instant )
-			viewmodel.SetPoseParameter( "empty_blend", 0 )
+			VMTweaks_SetPoseParameter( viewmodel, "empty_blend", 0 )
 		else
-			thread SetPoseParameter_OverTime( player, viewmodel, 1.0, 0.0, 0.1 )
+			thread SetPoseParameter_OverTime( player, viewmodel, "empty_blend", poseParameterAmount, 0.0, 0.1 )
 	}
 }
 
-function SetPoseParameter_OverTime( player, viewmodel, startValue, endValue, zoomTime, easeIn = 0, easeOut = 0 )
+function VMTweaks_SetPoseParameter( viewmodel, poseParameter, value )
+{
+	if ( !( "vmtweaks_PoseParameters" in viewmodel.s ) )
+		viewmodel.s.vmtweaks_PoseParameters <- {}
+
+	if ( !( poseParameter in viewmodel.s.vmtweaks_PoseParameters ) )
+		viewmodel.s.vmtweaks_PoseParameters[ poseParameter ] <- 0
+
+	viewmodel.SetPoseParameter( poseParameter, value )
+	viewmodel.s.vmtweaks_PoseParameters[ poseParameter] = value
+}
+
+function VMTweaks_GetPoseParameter( viewmodel, poseParameter )
+{
+	if ( !( "vmtweaks_PoseParameters" in viewmodel.s ) )
+		viewmodel.s.vmtweaks_PoseParameters <- {}
+
+	if ( !( poseParameter in viewmodel.s.vmtweaks_PoseParameters ) )
+		viewmodel.s.vmtweaks_PoseParameters[ poseParameter ] <- 0
+
+	return viewmodel.s.vmtweaks_PoseParameters[ poseParameter]
+}
+
+function SetPoseParameter_OverTime( player, viewmodel, poseParameter, startValue, endValue, zoomTime, easeIn = 0, easeOut = 0 )
 {
 	player.Signal( "SetPoseParameter_OverTime" )
 	player.EndSignal( "SetPoseParameter_OverTime" )
@@ -564,7 +616,7 @@ function SetPoseParameter_OverTime( player, viewmodel, startValue, endValue, zoo
 		local dif = Interpolate( startTime, zoomTime, easeIn, easeOut )
 		local fov = GraphCapped( dif, 0.0, 1.0, startValue, endValue )
 		
-		viewmodel.SetPoseParameter( "empty_blend", fov )
+		VMTweaks_SetPoseParameter( viewmodel, poseParameter, fov )
 
 		if ( dif >= 1.0 )
 			break
@@ -612,6 +664,40 @@ function VMTCallback_VMTweaks_MaxClipAmmo( entity )
 	return maxClipAmmo
 }
 
+function VMTCallback_VMTweaks_RemainingAmmo( entity )
+{
+	local player = GetLocalViewPlayer()
+ 	if ( !IsValid( player ) )
+		return 0
+
+	local weapon = player.GetActiveWeapon()
+ 	if ( !IsValid( weapon ) )
+		return 0
+
+	if ( VMTweaks_EmpDuration > Time() && GetConVarBool( "autocvar_vmtweaks_ammo_emp" ) )
+		return RandomInt( 0, 129 )
+
+ 	local remainingAmmo = player.GetWeaponAmmoStockpile( weapon )
+	return remainingAmmo
+}
+
+function VMTCallback_VMTweaks_MaxCarryAmmo( entity )
+{
+	local player = GetLocalViewPlayer()
+ 	if ( !IsValid( player ) )
+		return 0
+
+	local weapon = player.GetActiveWeapon()
+ 	if ( !IsValid( weapon ) )
+		return 0
+
+	if ( VMTweaks_EmpDuration > Time() && GetConVarBool( "autocvar_vmtweaks_ammo_emp" ) )
+		return 128
+
+ 	local maxCarryAmmo = GetWeaponInfoFileKeyField_WithMods_Global( weapon.GetClassname(), weapon.GetMods(), "ammo_stockpile_max" )
+	return maxCarryAmmo
+}
+
 function VMTCallback_VMTweaks_ClipAmmoColor( entity )
 {
 	local player = GetLocalViewPlayer()
@@ -628,20 +714,20 @@ function VMTCallback_VMTweaks_ClipAmmoColor( entity )
 	local clipAmmo = weapon.GetWeaponPrimaryClipCount()
 	local maxClipAmmo = player.GetWeaponAmmoMaxLoaded( weapon )
 
-	local fracLow = GetConVarFloat( "autocvar_vmtweaks_clipammo_frac_low" ) //0.2
-	local fracMid = GetConVarFloat( "autocvar_vmtweaks_clipammo_frac_mid" ) //0.6
+	local fracLow = GetConVarFloat( "autocvar_vmtweaks_ammo_clip_frac_low" )
+	local fracMid = GetConVarFloat( "autocvar_vmtweaks_ammo_clip_frac_mid" )
 
 	if ( clipAmmo <= maxClipAmmo * fracLow || ( IsMagazineOut( weapon ) && GetConVarBool( "autocvar_vmtweaks_ammo_magazine_out" ) ) )
 	{
-		return Vector( 255, 75, 66 ) * (1.0 / 255.0)
+		return StringToVector( GetConVarString( "autocvar_vmtweaks_ammo_clip_color_low" ), "," ) * (1.0 / 255.0)
 	}
 	else if ( clipAmmo < maxClipAmmo * fracMid )
 	{
-		return Vector( 255, 128, 64 ) * (1.0 / 255.0)
+		return StringToVector( GetConVarString( "autocvar_vmtweaks_ammo_clip_color_mid" ), "," ) * (1.0 / 255.0)
 	}
 	else
 	{
-		return Vector( 133, 231, 255 ) * (1.0 / 255.0)
+		return StringToVector( GetConVarString( "autocvar_vmtweaks_ammo_clip_color_high" ), "," ) * (1.0 / 255.0)
 	}
 }
 
@@ -664,13 +750,48 @@ function VMTCallback_VMTweaks_BackgroundAmmoColor( entity )
 	local clipAmmo = weapon.GetWeaponPrimaryClipCount()
 	local maxClipAmmo = player.GetWeaponAmmoMaxLoaded( weapon )
 
-	if ( clipAmmo <= maxClipAmmo * 0.1 || ( IsMagazineOut( weapon ) && GetConVarBool( "autocvar_vmtweaks_ammo_magazine_out" ) ) )
+	local fracLow = GetConVarFloat( "autocvar_vmtweaks_ammo_clip_frac_low" )
+
+	if ( clipAmmo <= maxClipAmmo * fracLow || ( IsMagazineOut( weapon ) && GetConVarBool( "autocvar_vmtweaks_ammo_magazine_out" ) ) )
 	{
-		return Vector( 255, 175, 166 ) * (1.0 / 255.0)
+		return StringToVector( GetConVarString( "autocvar_vmtweaks_ammo_clip_color_screen_low" ), "," ) * (1.0 / 255.0)
 	}
 	else
 	{
-		return Vector( 255, 255, 255 ) * (1.0 / 255.0)
+		return StringToVector( GetConVarString( "autocvar_vmtweaks_ammo_clip_color_screen_high" ), "," ) * (1.0 / 255.0)
+	}
+}
+
+function VMTCallback_VMTweaks_RemainingAmmoColor( entity )
+{
+	local player = GetLocalViewPlayer()
+ 	if ( !IsValid( player ) )
+		return Vector( 1, 1, 1 )
+
+	local weapon = player.GetActiveWeapon()
+ 	if ( !IsValid( weapon ) )
+		return Vector( 1, 1, 1 )
+
+	if ( VMTweaks_EmpDuration > Time() && GetConVarBool( "autocvar_vmtweaks_ammo_emp" ) )
+		return Vector( 1, 1, 1 )
+
+ 	local remainingAmmo = player.GetWeaponAmmoStockpile( weapon )
+	local maxCarryAmmo = GetWeaponInfoFileKeyField_WithMods_Global( weapon.GetClassname(), weapon.GetMods(), "ammo_stockpile_max" )
+
+	local fracLow = GetConVarFloat( "autocvar_vmtweaks_ammo_stockpile_frac_low" )
+	local fracMid = GetConVarFloat( "autocvar_vmtweaks_ammo_stockpile_frac_mid" )
+
+ 	if ( remainingAmmo <= maxCarryAmmo * fracLow )
+ 	{
+ 		return StringToVector( GetConVarString( "autocvar_vmtweaks_ammo_stockpile_color_low" ), "," ) * (1.0 / 255.0)
+ 	}
+ 	else if ( remainingAmmo <= maxCarryAmmo * fracMid )
+ 	{
+		return StringToVector( GetConVarString( "autocvar_vmtweaks_ammo_stockpile_color_mid" ), "," ) * (1.0 / 255.0)
+	}
+	else
+	{
+		return StringToVector( GetConVarString( "autocvar_vmtweaks_ammo_stockpile_color_high" ), "," ) * (1.0 / 255.0)
 	}
 }
 

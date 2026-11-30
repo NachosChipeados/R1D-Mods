@@ -23,14 +23,16 @@
 			"resultVar" "$remainingClipCount"
 		}
 
-		"MaxCarryAmmo"
+		"EntityScript"
 		{
-			"resultVar" "$maxCarryAmmo"
+			"scriptFuncName" "VMTCallback_VMTweaks_MaxCarryAmmo"
+			"resultVar"    "$maxCarryAmmo"
 		}
 		
-		"MaxClipAmmo"
+		"EntityScript"
 		{
-			"resultVar" "$maxClipAmmo"
+			"scriptFuncName" "VMTCallback_VMTweaks_MaxClipAmmo"
+			"resultVar"    "$maxClipAmmo"
 		}
 
 		"Divide"
@@ -59,9 +61,10 @@
 			"resultVar"		"$basetexturetransform"
 		}
 
-		"RemainingAmmoColor"
+		"EntityScript"
 		{
-			"resultVar"			"$color"
+			"scriptFuncName" "VMTCallback_VMTweaks_RemainingAmmoColor"
+			"resultVar"    "$color"
 		}
 
 		"EntityScript"
