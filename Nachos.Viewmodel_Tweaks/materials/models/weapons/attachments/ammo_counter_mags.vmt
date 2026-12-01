@@ -68,7 +68,7 @@
 
 		"EntityScript"
 		{
-			"scriptFuncName" "VMTCallback_VMTweak_AmmoCounterMagsAlpha"
+			"scriptFuncName" "VMTCallback_VMTweaks_AmmoCounterMagsAlpha"
 			"resultVar"    "$alpha"
 		}
 	}

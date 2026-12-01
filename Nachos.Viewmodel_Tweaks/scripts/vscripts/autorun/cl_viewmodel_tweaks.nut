@@ -636,7 +636,7 @@ function VMTCallback_VMTweaks_ClipAmmo( entity )
 	local weapon = player.GetActiveWeapon()
  	if ( !IsValid( weapon ) )
  		return 0
-	
+
 	if ( IsMagazineOut( weapon ) && GetConVarBool( "autocvar_vmtweaks_ammo_magazine_out" ) )
 		return 0
 
@@ -733,6 +733,9 @@ function VMTCallback_VMTweaks_ClipAmmoColor( entity )
 
 function VMTCallback_VMTweaks_BackgroundAmmoColor( entity )
 {
+	if ( GetConVarBool( "autocvar_vmtweaks_ammo_hide" ) )
+		return Vector( 0.5, 0.5, 0.5 )
+
 	if ( GetConVarBool( "autocvar_vmtweaks_ammo_alt_screen_colors" ) )
 		return VMTCallback_VMTweaks_ClipAmmoColor( entity )
 

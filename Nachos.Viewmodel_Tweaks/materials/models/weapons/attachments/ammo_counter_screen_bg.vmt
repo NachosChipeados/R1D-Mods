@@ -13,36 +13,12 @@
 	$scrolling_rate "3"
 	$scrolling_angle "-90"
 
-	$clipColor "[1 1 1]"
-	$offColor "[0.5 0.5 0.5]"
-	$ammoCounter "1"
-	$valuezero "0"
-
 	"Proxies"
 	{
 		"EntityScript"
 		{
 			"scriptFuncName" "VMTCallback_VMTweaks_BackgroundAmmoColor"
-			"resultVar"    "$clipColor"
-		}
-
-		"EntityScript"
-		{
-			"scriptFuncName" "VMTCallback_VMTweaks_AmmoCounterAlpha"
-			"resultVar"    "$ammoCounter"
-		}
-
-		//	if ( srcVar1 > srcVar2 )
-		//		resultVar = greaterVar
-		//	else
-		//		resultVar = LessEqualVar
-		LessOrEqual
-		{
-			lessEqualVar	$offColor
-			greaterVar		$clipColor
-			srcVar1			$ammoCounter
-			srcVar2			$valuezero
-			resultVar		$color
+			"resultVar"    "$color"
 		}
 
 		"TextureScroll"
