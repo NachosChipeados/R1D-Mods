@@ -1,0 +1,9 @@
+"AddonInfo"
+{
+	"addontitle"			"Nachos.Slightly_Smarter_Grunts"
+	"addonDescription"		"Grunts now have randomized weapons with random attachments and can throw grenades. Spectres can now also do both of those + rodeo outside of frontier defense"
+	"addonversion"			"1.0"
+	"addonauthor"			"NachosChipeados"
+
+	"addonContent_Script"	"1"
+}
