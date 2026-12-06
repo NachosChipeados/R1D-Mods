@@ -50,19 +50,43 @@ function SmarterAI_RandomizeWeapon( npc )
 		"mp_weapon_r97",
 		"mp_weapon_g2",
 		"mp_weapon_sniper",
+		"mp_weapon_wingman",
 		WEAPON_VALKYRIE_NAME,
-		WEAPON_TWINB_NAME,
+		//WEAPON_TWINB_NAME,
 	]
 
-	local weapon = Random( weapons )
-	/*
-	if ( npc.IsSpectre() )
-		weapon = Random( spectreWeapons )
-	else
-		weapon = Random( gruntWeapons )
+	local FOWeapons = [
+		"mp_weapon_bow",
+		"mp_weapon_flatline",
+		"mp_weapon_pdw",
+		"mp_weapon_r1_smg",
+		"mp_weapon_volt",
+		"mp_weapon_wingman_elite"
+	]
+	foreach( FOWeapon in FOWeapons )
+	{
+		if ( ScriptExists( "weapons/" + FOWeapon ) )
+			weapons.append( FOWeapon )
+	}
 
-	GiveMinionWeapon( npc, weapon )
-	*/
+	local FD2Weapons = [
+		"mp_weapon_alternator_smg",
+		"mp_weapon_bow",
+		"mp_weapon_doubletake",
+		"mp_weapon_dragon_lmg",
+		"mp_weapon_hemlok_smg",
+		"mp_weapon_mastiff",
+		"mp_weapon_pdw",
+		"mp_weapon_vinson",
+		"mp_weapon_wingman_n"
+	]
+	foreach( FD2Weapon in FD2Weapons )
+	{
+		if ( ScriptExists( "weapons/" + FD2Weapon ) && !( FD2Weapon in weapons ) )
+			weapons.append( FD2Weapon )
+	}
+
+	local weapon = Random( weapons )
 
 	npc.kv.additionalequipment = weapon
 	npc.TakeActiveWeapon()
@@ -84,7 +108,21 @@ function SmarterAI_RandomizeWeapon( npc )
 		"recoil_compensator",
 		"slammer",
 		"stabilizer",
-		"starburst"
+		"starburst",
+		"scatterfire",
+
+		// FO mods
+		"skull_piercer",
+		"kick_switch",
+		"cyclic_receiver",
+		"auto_converter",
+		"pump_action",
+		"titan_piercer",
+		"laser_sight",
+		"gunslinger",
+
+		// FD2 mods
+		"selectfire"
 	]
 
 	foreach( misc in miscMods )
