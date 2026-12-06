@@ -70,20 +70,27 @@ function SmarterAI_RandomizeWeapon( npc )
 	local weaponMods = GetWeaponMods_Global( weapon )
 	local modsArray = []
 
-	SmarterAI_TryAppendAttachment( weaponMods, modsArray, ["iron_sights"], 1 )
+	SmarterAI_TryAppendAttachment( weaponMods, modsArray, "iron_sights", 2 )
 	SmarterAI_TryAppendAttachment( weaponMods, modsArray, ["hcog", "holosight", "aog"], 5, ["iron_sights"] )
 
-	SmarterAI_TryAppendAttachment( weaponMods, modsArray,[ "scope_6x"], 1, ["iron_sights", "aog"] )
-	SmarterAI_TryAppendAttachment( weaponMods, modsArray, ["scope_4x"], 5, ["iron_sights", "aog", "scope_6x"] )
+	SmarterAI_TryAppendAttachment( weaponMods, modsArray, "scope_6x", 2, ["iron_sights", "aog"] )
+	SmarterAI_TryAppendAttachment( weaponMods, modsArray, "scope_4x", 5, ["iron_sights", "aog", "scope_6x"] )
 
-	SmarterAI_TryAppendAttachment( weaponMods, modsArray, ["extended_ammo"], 10 )
-	SmarterAI_TryAppendAttachment( weaponMods, modsArray, ["silencer"], 10 )
-	SmarterAI_TryAppendAttachment( weaponMods, modsArray, ["integrated_gyro"], 10 )
-	SmarterAI_TryAppendAttachment( weaponMods, modsArray, ["match_trigger"], 10 )
-	SmarterAI_TryAppendAttachment( weaponMods, modsArray, ["recoil_compensator"], 10 )
-	SmarterAI_TryAppendAttachment( weaponMods, modsArray, ["slammer"], 10 )
-	SmarterAI_TryAppendAttachment( weaponMods, modsArray, ["stabilizer"], 10 )
-	SmarterAI_TryAppendAttachment( weaponMods, modsArray, ["starburst"], 10 )
+	local miscMods = [
+		"extended_ammo",
+		"silencer",
+		"integrated_gyro",
+		"match_trigger",
+		"recoil_compensator",
+		"slammer",
+		"stabilizer",
+		"starburst"
+	]
+
+	foreach( misc in miscMods )
+	{
+		SmarterAI_TryAppendAttachment( weaponMods, modsArray, misc, 10 )
+	}
 
 	npc.GiveWeapon( weapon, modsArray )
 
@@ -110,18 +117,29 @@ function SmarterAI_RandomizeWeapon( npc )
 	}
 }
 
-function SmarterAI_TryAppendAttachment( weaponMods, modsArray, newMods, maxChance, modsToRemove = null )
+function SmarterAI_TryAppendAttachment( weaponMods, modsArray, newMods, maxChance, modsToRemove = [] )
 {
+	if ( type( newMods ) != "array" )
+	{
+		if ( ArrayContains( weaponMods, newMods ) && RandomInt( 1, maxChance ) == 1 )
+		{
+			foreach( mod in modsToRemove )
+			{
+				ArrayRemove( modsArray, mod )
+			}
+
+			modsArray.append( newMods )
+		}
+		return
+	}
+
 	foreach( newMod in newMods )
 	{
 		if ( ArrayContains( weaponMods, newMod ) && RandomInt( 1, maxChance ) == 1 )
 		{
-			if ( modsToRemove )
+			foreach( mod in modsToRemove )
 			{
-				foreach( mod in modsToRemove )
-				{
-					ArrayRemove( modsArray, mod )
-				}
+				ArrayRemove( modsArray, mod )
 			}
 
 			modsArray.append( newMod )
@@ -130,6 +148,7 @@ function SmarterAI_TryAppendAttachment( weaponMods, modsArray, newMods, maxChanc
 	}
 }
 
+/*
 function testwaow123()
 {
 	local weapon
@@ -155,5 +174,6 @@ function testwaow2()
 {
 	printt( GetWeaponInfoFileKeyField_WithMods_Global( "mp_weapon_dmr", [], "bodygroup10_set" ) )
 }
+*/
 
 main()
