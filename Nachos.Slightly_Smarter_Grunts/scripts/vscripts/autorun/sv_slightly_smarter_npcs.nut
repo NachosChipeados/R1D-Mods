@@ -94,10 +94,10 @@ function SmarterAI_RandomizeWeapon( npc )
 	local weaponMods = GetWeaponMods_Global( weapon )
 	local modsArray = []
 
-	SmarterAI_TryAppendAttachment( weaponMods, modsArray, "iron_sights", 2 )
+	SmarterAI_TryAppendAttachment( weaponMods, modsArray, "iron_sights", true )
 	SmarterAI_TryAppendAttachment( weaponMods, modsArray, ["hcog", "holosight", "aog"], 5, ["iron_sights"] )
 
-	SmarterAI_TryAppendAttachment( weaponMods, modsArray, "scope_6x", 2, ["iron_sights", "aog"] )
+	SmarterAI_TryAppendAttachment( weaponMods, modsArray, "scope_6x", true, ["iron_sights", "aog"] )
 	SmarterAI_TryAppendAttachment( weaponMods, modsArray, "scope_4x", 5, ["iron_sights", "aog", "scope_6x"] )
 
 	local miscMods = [
@@ -132,26 +132,10 @@ function SmarterAI_RandomizeWeapon( npc )
 
 	npc.GiveWeapon( weapon, modsArray )
 
-	// FUCK
-	return
-
-	local npcWeapon = npc.GetActiveWeapon()
-
-	local bodyGroup
-	local bodyGroupState
-
-	if ( modsArray.len() > 0 )
+	if ( "FixBodygroupsForNPCWeapon" in getroottable() )
 	{
-		for ( local bodyGroupIndex = 1; bodyGroupIndex < 11; bodyGroupIndex++ )
-		{
-			bodyGroup = GetWeaponInfoFileKeyField_Global( weapon, "bodygroup" + bodyGroupIndex + "_name" )
-
-			if ( bodyGroup )
-			{
-				bodyGroupState = GetWeaponInfoFileKeyField_WithMods_Global( weapon, modsArray, "bodygroup" + bodyGroupIndex + "_set" )
-				npcWeapon.SetBodygroup( npcWeapon.FindBodyGroup( bodyGroup ), bodyGroupState )
-			}
-		}
+		local npcWeapon = npc.GetActiveWeapon()
+		FixBodygroupsForNPCWeapon( npcWeapon, weapon, modsArray )
 	}
 }
 
@@ -159,21 +143,16 @@ function SmarterAI_TryAppendAttachment( weaponMods, modsArray, newMods, maxChanc
 {
 	if ( type( newMods ) != "array" )
 	{
-		if ( ArrayContains( weaponMods, newMods ) && RandomInt( 1, maxChance ) == 1 )
-		{
-			foreach( mod in modsToRemove )
-			{
-				ArrayRemove( modsArray, mod )
-			}
-
-			modsArray.append( newMods )
-		}
+		SmarterAI_TryAppendAttachment( weaponMods, modsArray, [newMods], maxChance, modsToRemove )
 		return
 	}
 
+	local apply
+
 	foreach( newMod in newMods )
 	{
-		if ( ArrayContains( weaponMods, newMod ) && RandomInt( 1, maxChance ) == 1 )
+		apply = ( type( maxChance ) == "bool" || RandomInt( 1, maxChance ) == 1 )
+		if ( ArrayContains( weaponMods, newMod ) && apply )
 		{
 			foreach( mod in modsToRemove )
 			{
@@ -185,33 +164,5 @@ function SmarterAI_TryAppendAttachment( weaponMods, modsArray, newMods, maxChanc
 		}
 	}
 }
-
-/*
-function testwaow123()
-{
-	local weapon
-	foreach( npc in GetAllMinions() )
-	{
-		weapon = npc.GetActiveWeapon()
-		if ( IsValid( weapon ) && weapon.HasModDefined( "silencer" ) && weapon.HasMod( "silencer" ) )
-		{
-			local silencers = [ "suppressor_cyl_sm", "suppressor_sq_sm", "suppressor_cyl_med", "suppressor_sq_med", "suppressor_cyl_lg", "suppressor_sq_lg" ]
-			foreach( silencer in silencers )
-			{
-				if ( weapon.FindBodyGroup( silencer ) > 0 )
-				{
-					weapon.SetBodygroup( weapon.FindBodyGroup( silencer), 1 )
-					printt( "testwaow123" )
-				}
-			}
-		}
-	}
-}
-
-function testwaow2()
-{
-	printt( GetWeaponInfoFileKeyField_WithMods_Global( "mp_weapon_dmr", [], "bodygroup10_set" ) )
-}
-*/
 
 main()
