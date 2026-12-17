@@ -84,7 +84,7 @@ function FixBodygroupsForNPCWeapon( entity, weapon, modsArray )
 
 	foreach ( mod in modsArray )
 	{
-		printt( "========================================" )
+		//printt( "========================================" )
 		for ( local i = 1; i < 11; i++ )
 		{
 			bodyGroup = GetWeaponInfoFileKeyField_Global( weapon, "bodygroup" + i + "_name" )
@@ -102,7 +102,7 @@ function FixBodygroupsForNPCWeapon( entity, weapon, modsArray )
 
 			entity.SetBodygroup( bodyGroupIndex, bodyGroupState )
 
-			printt( "set bodygroup", bodyGroup, "(" + bodyGroupIndex + ")", "on weapon:", weapon, "to:", bodyGroupState )
+			//printt( "Set bodygroup", bodyGroup, "on weapon", weapon, "to", bodyGroupState )
 		}
 	}
 }
