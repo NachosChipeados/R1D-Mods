@@ -1,5 +1,7 @@
 function main()
 {
+	AutoCVar( "hw_drop_weapons_on_death", "0", "", "" )
+
 	if ( IsLobby() )
 		return
 
@@ -14,8 +16,16 @@ function main()
 	AddCallback_OnPlayerClassChanged( HW_PlayerClassChanged )
 
 	level.HW_CustomModels <- {}
+	HW_AddCustomHolsterModel( "mp_weapon_car", "models/weapons/car101/w_car101_stow.mdl" )
 	HW_AddCustomHolsterModel( "mp_weapon_r97", "models/weapons/r97/w_r97_stow.mdl" )
 	HW_AddCustomHolsterModel( "mp_weapon_shotgun", "models/weapons/w1128/w_w1128_stow.mdl" )
+
+	HW_AddCustomHolsterModel( "mp_ability_deployable_cover", "models/weapons/clacker_detonator/w_arc_mine_stow.mdl" )
+	HW_AddCustomHolsterModel( "mp_weapon_frag_grenade", "models/weapons/grenades/w_frag_grenade_stow.mdl" )
+	HW_AddCustomHolsterModel( "mp_weapon_grenade_emp", "models/weapons/grenades/w_arc_grenade_stow.mdl" )
+	HW_AddCustomHolsterModel( "mp_weapon_proximity_mine", "models/weapons/clacker_detonator/w_arc_mine_stow.mdl" )
+	HW_AddCustomHolsterModel( "mp_weapon_satchel", "models/weapons/clacker_detonator/w_satchel_stow.mdl" )
+	HW_AddCustomHolsterModel( "mp_weapon_smoke_grenade", "models/weapons/grenades/w_smoke_grenade_stow.mdl" )
 }
 
 function HW_PlayerConnected( player )
@@ -60,6 +70,43 @@ function HW_PlayerOrNPCKilled( victim, attacker, damageInfo )
 {
 	if ( victim.IsPlayer() )
 	{
+		if ( GetConVarBool( "autocvar_hw_drop_weapons_on_death" ) )
+		{
+			local playerWeapons = victim.GetMainWeapons()
+			local className
+			local neededAttachment
+			local propWeapon
+			local cloneWeapon
+
+			for ( local i = 0; i < playerWeapons.len(); i++ )
+			{
+				if ( !IsValid( playerWeapons[i] ) )
+					continue
+
+				if ( playerWeapons[i] == victim.GetActiveWeapon() )
+					continue
+
+				className = playerWeapons[i].GetClassname()
+				neededAttachment = HW_GetAttachmentForWeapon( playerWeapons[i], className, victim )
+
+				if ( victim.LookupAttachment( neededAttachment ) <= 0 )
+					continue
+
+				propWeapon = victim.s.HW_HolsteredWeapons[ neededAttachment ]
+				if ( !IsValid( propWeapon ) )
+					continue
+
+				cloneWeapon = playerWeapons[i].ThrowWeapon( propWeapon.GetOrigin(), propWeapon.GetAngles(), victim.GetVelocity(), victim.GetAngularVelocity() )
+				cloneWeapon.SetMods( playerWeapons[i].GetMods() )
+				if ( "FixBodygroupsForNPCWeapon" in getroottable() )
+					FixBodygroupsForNPCWeapon( cloneWeapon, className, playerWeapons[i].GetMods() )
+
+				thread HW_CleanupCloneWeapon( cloneWeapon )
+
+				victim.TakeWeapon( className )
+			}
+		}
+
 		HW_UpdateWeapons( victim, null )
 	}
 }
@@ -108,10 +155,6 @@ function HW_ToggleWeaponVisibility( player )
 		if ( newWeapon == playerWeapons[i] || playerWeapons[i].GetWeaponClass() == "titan" || ( StringContains( className, "ability" ) && GetWeaponInfoFileKeyField_Global( className, "anim_prefix" ) != "Grenade" ) )
 			continue
 
-		propWeapon = CreatePropDynamic( "models/dev/empty_model.mdl", Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) )
-		propWeapon.MakeInvisible()
-
-		propWeapon.SetParent( player, neededAttachment )
 		if ( className in level.HW_CustomModels )
 			model = level.HW_CustomModels[ className ]
 		else
@@ -122,13 +165,16 @@ function HW_ToggleWeaponVisibility( player )
 				model = GetWeaponInfoFileKeyField_Global( className, "playermodel" )
 		}
 
-		if ( model != null && model != "" )
-		{
-			propWeapon.SetModel( model )
+		if ( model == null || model == "" )
+			continue
 
-			if ( "FixBodygroupsForNPCWeapon" in getroottable() )
-				FixBodygroupsForNPCWeapon( propWeapon, className, playerWeapons[i].GetMods() )
-		}
+		propWeapon = CreatePropDynamic( model, Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) )
+		propWeapon.MakeInvisible()
+
+		if ( "FixBodygroupsForNPCWeapon" in getroottable() )
+			FixBodygroupsForNPCWeapon( propWeapon, className, playerWeapons[i].GetMods() )
+
+		propWeapon.SetParent( player, neededAttachment )
 
 		//printt( className, neededAttachment, model )
 
@@ -171,6 +217,19 @@ function HW_ClearProps( player )
 		}
 		player.s.HW_HolsteredWeapons[attachment] = null
 	}
+}
+
+function HW_CleanupCloneWeapon( cloneWeapon )
+{
+	wait 31.25
+
+	if ( !IsValid( cloneWeapon ) )
+		return
+
+	if ( IsValid( cloneWeapon.GetWeaponOwner() ) )
+		return
+
+	cloneWeapon.Kill()
 }
 
 main()

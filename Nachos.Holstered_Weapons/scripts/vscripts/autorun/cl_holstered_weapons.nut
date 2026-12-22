@@ -37,6 +37,7 @@ function HW_WeaponChanged( player )
 		//	newWeapon = player.GetSelectedWeapon()
 
 		newWeaponsArray = player.GetMainWeapons()
+		newWeaponsArray.extend( player.GetOffhandWeapons() )
 		shouldUpdate = false
 		instantUpdate = false
 
