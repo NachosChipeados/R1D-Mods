@@ -104,11 +104,11 @@ function SmarterAI_RandomizeWeapon( npc )
 		"extended_ammo",
 		"silencer",
 		"integrated_gyro",
-		"match_trigger",
+		//"match_trigger",
 		"recoil_compensator",
 		"slammer",
 		"stabilizer",
-		"starburst",
+		//"starburst",
 		"scatterfire",
 
 		// FO mods
@@ -129,6 +129,9 @@ function SmarterAI_RandomizeWeapon( npc )
 	{
 		SmarterAI_TryAppendAttachment( weaponMods, modsArray, misc, 10 )
 	}
+
+	SmarterAI_TryAppendAttachment( weaponMods, modsArray, "match_trigger", 10, ["extended_ammo"] )
+	SmarterAI_TryAppendAttachment( weaponMods, modsArray, "starburst", 10, ["extended_ammo"] )
 
 	npc.GiveWeapon( weapon, modsArray )
 
