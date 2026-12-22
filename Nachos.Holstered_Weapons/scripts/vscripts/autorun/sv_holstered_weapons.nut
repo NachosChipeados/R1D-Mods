@@ -60,7 +60,7 @@ function HW_PlayerOrNPCKilled( victim, attacker, damageInfo )
 {
 	if ( victim.IsPlayer() )
 	{
-		HW_UpdateWeapons( player, null )
+		HW_UpdateWeapons( victim, null )
 	}
 }
 
